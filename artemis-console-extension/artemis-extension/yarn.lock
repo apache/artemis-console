@@ -789,9 +789,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hawtio/react@npm:2.4.1":
-  version: 2.4.1
-  resolution: "@hawtio/react@npm:2.4.1"
+"@hawtio/react@npm:2.4.2":
+  version: 2.4.2
+  resolution: "@hawtio/react@npm:2.4.2"
   dependencies:
     "@hawtio/camel-model-v4_18": "npm:@hawtio/camel-model@~4.18.5"
     "@hawtio/camel-model-v4_22": "npm:@hawtio/camel-model@~4.22.1"
@@ -800,7 +800,7 @@ __metadata:
     "@monaco-editor/react": "npm:^4.7.0"
     "@thumbmarkjs/thumbmarkjs": "npm:^1.12.0"
     dagre: "npm:^0.8.5"
-    dompurify: "npm:^3.4.17"
+    dompurify: "npm:^3.4.18"
     eventemitter3: "npm:^5.0.4"
     jolokia.js: "npm:^2.6.1"
     js-logger: "npm:^1.6.1"
@@ -825,7 +825,7 @@ __metadata:
     react: ^17 || ^18 || ^19
     react-dom: ^17 || ^18 || ^19
     react-router: ^7
-  checksum: 10c0/0c52fb2df979c2eb8448ac2d5a00a9e7e49c8bb59d54ba1dfb630e25ed7c080342f6e0f7126a6d1ddae440a6b35a8a8d854d085b70bc240df8d22592151a049e
+  checksum: 10c0/b0706bf22978aacc74a7af1cdb99e08d84a1df81d95a246049c929c04761ebdf99be6a2e1bbd2e306f51dda1ba02b1651f553af0ca579d1a4ac9ab3a3eb7f8d1
   languageName: node
   linkType: hard
 
@@ -3921,7 +3921,7 @@ __metadata:
   resolution: "artemis-console-app@workspace:app"
   dependencies:
     "@hawtio/backend-middleware": "npm:^1.1.0"
-    "@hawtio/react": "npm:2.4.1"
+    "@hawtio/react": "npm:2.4.2"
     "@patternfly/patternfly": "npm:^6.6.1"
     "@patternfly/react-charts": "npm:^8.6.1"
     "@patternfly/react-code-editor": "npm:^6.6.2"
@@ -3967,7 +3967,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "artemis-console-plugin@workspace:packages/artemis-console-plugin"
   dependencies:
-    "@hawtio/react": "npm:2.4.1"
+    "@hawtio/react": "npm:2.4.2"
     "@patternfly/react-charts": "npm:^8.6.1"
     "@patternfly/react-code-editor": "npm:^6.6.2"
     "@patternfly/react-core": "npm:^6.6.2"
@@ -3998,7 +3998,7 @@ __metadata:
     webpack: "npm:^5.111.1"
     xml-formatter: "npm:^3.7.0"
   peerDependencies:
-    "@hawtio/react": ^2.3
+    "@hawtio/react": ^2.4
     "@patternfly/react-charts": ^8
     "@patternfly/react-code-editor": ^6
     "@patternfly/react-core": ^6
