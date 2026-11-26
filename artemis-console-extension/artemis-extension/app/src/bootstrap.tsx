@@ -46,6 +46,7 @@ import('@hawtio/react').then(async m => {
   m.keycloak();
   m.oidc();
   m.connect();
+  m.consoleStatus();
   m.jmx();
   m.rbac();
   m.runtime();

@@ -14,11 +14,26 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import '@patternfly/patternfly/patternfly-charts.css'
+import '@patternfly/react-core/dist/styles/base.css'
 import '@hawtio/react/dist/init.css'
 import '@hawtio/react/dist/index.css'
-import '@patternfly/react-core/dist/styles/base.css'
-import '../../packages/artemis-console-plugin/dist/index.css';
 import './index.css'
+
+  ;(() => {
+  if (localStorage && window.matchMedia) {
+    const saved = localStorage.getItem('hawtio.theme')
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    const theme = saved ?? (prefersDark ? 'dark' : 'light')
+    document.addEventListener('DOMContentLoaded', () => {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('pf-v6-theme-dark')
+      } else {
+        document.documentElement.classList.remove('pf-v6-theme-dark')
+      }
+    })
+  }
+})()
 
 // create an async boundary point, so remaining part of the application is loaded from different chunks
 // See https://webpack.js.org/concepts/module-federation/#uncaught-error-shared-module-is-not-available-for-eager-consumption
