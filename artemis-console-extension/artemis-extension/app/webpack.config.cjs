@@ -25,7 +25,6 @@ const TerserPlugin = require("terser-webpack-plugin")
 const CssMinimizerPlugin = require("css-minimizer-webpack-plugin")
 const { WebpackManifestPlugin } = require("webpack-manifest-plugin")
 const CopyWebpackPlugin = require('copy-webpack-plugin')
-const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin')
 const bodyParser = require('body-parser')
 
 const outputPath = path.resolve(__dirname, 'build')
@@ -120,30 +119,19 @@ module.exports = (webpackEnv, args) => {
             singleton: true,
             requiredVersion: dependencies['react-dom'],
           },
-          'react-router-dom': {
+          'react-router': {
             singleton: true,
-            requiredVersion: dependencies['react-router-dom'],
+            requiredVersion: dependencies['react-router'],
           },
           '@hawtio/react': {
             singleton: true,
             requiredVersion: dependencies['@hawtio/react'],
-          },
-          'monaco-editor': {
-            singleton: true,
-            requiredVersion: dependencies['monaco-editor'],
           },
           '@patternfly/react-core': {
             singleton: true,
             requiredVersion: dependencies['@patternfly/react-core'],
           },
         }
-      }),
-      new MonacoWebpackPlugin({
-        // 'html' is required as workaround for 'xml'
-        // https://github.com/microsoft/monaco-editor/issues/1509
-        languages: ['xml', 'json', 'html'],
-        publicPath: '',
-        globalAPI: true
       }),
       new InvestigationPlugin({})
     ],
@@ -232,19 +220,32 @@ module.exports = (webpackEnv, args) => {
     ],
     resolve: {
       extensions: ['.ts', '.tsx', '.js', '.cjs', '.jsx'],
+      symlinks: false,
       alias: {
         'artemis-console-plugin': path.resolve(__dirname, '../packages/artemis-console-plugin/src'),
         '@thumbmarkjs/thumbmarkjs': path.join(__dirname, '../node_modules/@thumbmarkjs/thumbmarkjs/dist/thumbmark.esm.js'),
+        'monaco-editor': false,
       },
     },
     optimization: isEnvProduction ? {
-      minimize: isEnvProduction,
+      minimize: {
+        // new webpack plugin uses built-in minimizer and we have no reason to optimize htmls
+        // https://webpack.js.org/configuration/optimization/#optimizationminimizer
+        html: false,
+      },
       minimizer: [
         // This is only used in production mode
         new TerserPlugin({
+          parallel: true,
           terserOptions: {
             ecma: 2023,
-            compress: true,
+            module: true,
+            compress: {
+              passes: 2,
+              pure_getters: true,
+              drop_console: true,
+              drop_debugger: true
+            },
             mangle: true,
             output: {
               ecma: 2023,
@@ -284,16 +285,10 @@ module.exports = (webpackEnv, args) => {
                 return `${cacheGroupKey}-${packageName}`;
               }
 
-              // Default to the cache group key (e.g., react, patternfly, monaco)
+              // Default to the cache group key (e.g., react, patternfly)
               return cacheGroupKey;
             },
             priority: 30,
-            enforce: true,
-          },
-          monaco: {
-            test: /[\\/]node_modules[\\/](monaco-editor)[\\/]/,
-            name: 'monaco',
-            priority: 25,
             enforce: true,
           },
           hawtio: {
