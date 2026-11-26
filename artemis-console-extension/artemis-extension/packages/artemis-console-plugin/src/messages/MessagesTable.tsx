@@ -220,9 +220,10 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
     { id: 'persistentSize', type: ColumnType.NUMBER, name: 'Persistent Size', visible: true, sortable: true, filterable: true },
     { id: 'userID', type: ColumnType.STRING, name: 'User ID', visible: false, sortable: true, filterable: false },
     { id: 'protocol', type: ColumnType.STRING, name: 'Protocol', visible: false, sortable: false, filterable: false },
-    // these 2 are not available on Artemis 2.57.0
+    // these 2 are created dynamically from
     // { id: 'validatedUser', type: ColumnType.STRING, name: 'Validated User', visible: false, sortable: true, filterable: false },
-    // { id: 'originalQueue', type: ColumnType.STRING, name: 'Original Queue', visible: false, sortable: true, filterable: false },
+    // extraProperties._AMQ_ORIG_QUEUE:
+    { id: 'originalQueue', type: ColumnType.STRING, name: 'Original Queue', visible: false, sortable: true, filterable: false },
   ], [messageView])
 
   const [filter, setFilter] = useState('')

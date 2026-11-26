@@ -215,7 +215,8 @@
 .pf-v6-c-login__footer,
 .pf-v6-c-login__main-body .pf-v6-c-check__label,
 .pf-v6-c-login__main-footer .pf-v6-c-button.pf-m-link>span,
-.pf-v6-c-login__main-body .pf-v6-c-alert__title {
+.pf-v6-c-login__main-body .pf-v6-c-alert__title,
+.pf-v6-c-login__main-body .pf-v6-c-helper-text__item-text {
   color: var(--pf-t--color--white);
 }
 .pf-v6-c-login__footer {
