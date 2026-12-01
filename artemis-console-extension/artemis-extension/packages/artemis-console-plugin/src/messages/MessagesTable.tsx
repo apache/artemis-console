@@ -209,7 +209,7 @@ export const MessagesTable: React.FunctionComponent<MessageProps> = props => {
 
   const doesCopyMessagemethodExist = artemisService.doesMethodExist(brokerNode, props.queue, "copyMessage");
 
-  const isRetryQueue = props.queue.match(artemisPreferencesService.loadArtemisPreferences().artemisDLQ) || props.queue.match(artemisPreferencesService.loadArtemisPreferences().artemisExpiryQueue);
+  const isRetryQueue = props.address.match(artemisPreferencesService.loadArtemisPreferences().artemisDLQ) || props.address.match(artemisPreferencesService.loadArtemisPreferences().artemisExpiryQueue);
 
   if(!doesCopyMessagemethodExist) {
     log.warn("Copy button method not available in this version of Artemis");
