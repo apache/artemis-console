@@ -18,3 +18,5 @@ export { Artemis } from './Artemis'
 export { ArtemisJMX } from './ArtemisJMX'
 export { ArtemisPreferences } from './ArtemisPreferences'
 export { ArtemisHeader } from './ArtemisHeader';
+export { ArtemisThemeToggle } from './ArtemisThemeToggle'
+
