@@ -20,6 +20,7 @@ import help from './help.md'
 import { artemisService } from './artemis-service'
 import { configManager } from './config-manager'
 import { artemisTreeProcessor } from './artemis-tree-processor'
+import { artemisThemeService } from './artemis-theme-service'
 
 /**
  * Main entry point to Artemis Console Extension called during application bootstrap (`bootstrap.tsx`) before
@@ -33,6 +34,8 @@ export const artemis: HawtioPlugin = () => {
   // these services are integrated with Hawtio's configManager initialization items
   configManager.initialize()
   artemisService.initialize()
+   // Apply a theme chosen in an earlier session before Hawtio installs its browser theme listener
+    artemisThemeService.restoreSavedTheme()
 
   const isActive = async () => {
     try {
@@ -76,7 +79,10 @@ export const artemis: HawtioPlugin = () => {
       plugins.push({
         id: artemisHeaderPluginName,
         title: artemisHeaderPluginName,
-        headerItems: [{ component: m.ArtemisHeader, universal: true }],
+        headerItems: [
+          { component: m.ArtemisHeader, universal: true },
+          { component: m.ArtemisThemeToggle, universal: true },
+        ],
         order: 200,
         isActive: isActive,
       })
