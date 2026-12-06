@@ -14,6 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+const { IgnorePlugin } = require('webpack')
 const { ModuleFederationPlugin } = require('webpack').container
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const { hawtioBackend } = require('@hawtio/backend-middleware')
@@ -132,6 +133,11 @@ module.exports = (webpackEnv, args) => {
             requiredVersion: dependencies['@patternfly/react-core'],
           },
         }
+      }),
+      // Do not import camel models.
+      // Can be removed once @hawtio/react is published as ESM and lazy import() becomes dynamic import().
+      new IgnorePlugin({
+        resourceRegExp: /^@hawtio\/camel-model-v\d+_\d+(\/.*)?$/,
       }),
       new InvestigationPlugin({})
     ],
