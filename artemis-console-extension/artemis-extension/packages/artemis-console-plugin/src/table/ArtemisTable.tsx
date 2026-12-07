@@ -459,10 +459,11 @@ const operationOptions = [
             <Tr key={rowIndex}>
               {visibleColumns.map((column, id) => {
                 const key = getKeyByValue(row, column.id)
+                const displayKey = typeof key === 'string' ? key.replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r') : key
                 if(column.filter || column.link) {
-                  return <Td key={id}><Link to="" onClick={handleClick(column, row)}>{key}</Link></Td>
+                  return <Td key={id}><Link to="" onClick={handleClick(column, row)}>{displayKey}</Link></Td>
                 } else {
-                  return <Td key={id}>{key}</Td>
+                  return <Td key={id}>{displayKey}</Td>
                 }
               })}
               <Td isActionCell>
