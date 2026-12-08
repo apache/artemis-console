@@ -14,8 +14,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import React, { useContext, useEffect, useState } from 'react'
-import { Column } from '../table/ArtemisTable';
+import React, { useContext, useEffect, useMemo, useState } from 'react'
+import { ActiveSort, Column, SortDirection } from '../table/ArtemisTable';
 import { artemisService } from '../artemis-service';
 import { Toolbar, ToolbarContent, ToolbarItem, Text, SearchInput, Button, PaginationVariant, Pagination, DataList, DataListCell, DataListCheck, DataListItem, DataListItemCells, DataListItemRow, Modal, TextContent, Icon, ModalVariant } from '@patternfly/react-core';
 import { Thead, Tr, Th, Tbody, Td, ActionsColumn, IAction, Table, InnerScrollContainer } from '@patternfly/react-table';
@@ -61,12 +61,19 @@ export const MessagesTable: React.FunctionComponent<MessageProps> = props => {
     { id: 'validatedUser', name: 'Validated User', visible: false, sortable: true, filterable: false },
     { id: 'originalQueue', name: 'Original Queue', visible: false, sortable: true, filterable: false },
   ];
+  const activeSortStorageKey = columnStorage.messages + '.activesort';
+
+    const initialActiveSort = (): ActiveSort | undefined => {
+      const savedSort = sessionStorage.getItem(activeSortStorageKey);
+      return savedSort ? JSON.parse(savedSort) as ActiveSort : undefined;
+    }
   const [filter, setFilter] = useState("");
   const [inputValue, setInputValue] = useState('');
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([])
   const [perPage, setPerPage] = useState(10);
   const [columns, setColumns] = useState(allColumns);
+  const [activeSort, setActiveSort] = useState<ActiveSort | undefined>(initialActiveSort);
   const [columnsLoaded, setColumnsLoaded] = useState(false);
   const [columnsModalOpen, setColumnsModalOpen] = useState(false);
   const [resultsSize, setresultsSize] = useState(0);
@@ -129,7 +136,50 @@ export const MessagesTable: React.FunctionComponent<MessageProps> = props => {
     setPage(1);
     setFilter(inputValue);
   };
+  const updateActiveSort = (id: string, order: SortDirection) => {
+      const updatedActiveSort: ActiveSort = { id: id, order: order };
+      setActiveSort(updatedActiveSort);
+      sessionStorage.setItem(activeSortStorageKey, JSON.stringify(updatedActiveSort));
+  };
+  const activeSortIndex = activeSort ? columns.findIndex(column => column.id === activeSort.id) : -1;
 
+    // the cell text is formatted for humans (e.g. "2.5 KB", "never", a locale date) so
+    // sorting is done against the raw value carried by the message itself
+    const getSortValue = (row: any, columnId: string) => {
+      if (columnId === 'originalQueue') {
+        return artemisService.getKeyByValue(row, columnId);
+      }
+      return row[columnId];
+    };
+
+    const compare = (a: any, b: any): number => {
+      if (typeof a === 'number' && typeof b === 'number') {
+        return a - b;
+      }
+      if (typeof a === 'boolean' && typeof b === 'boolean') {
+        return a === b ? 0 : (a ? 1 : -1);
+      }
+      return String(a).localeCompare(String(b), undefined, { numeric: true });
+    };
+
+    const sortedRows: any[] = useMemo(() => {
+      const sortColumn = activeSort ? columns.find(column => column.id === activeSort.id) : undefined;
+      if (!activeSort || !sortColumn?.sortable) {
+        return rows;
+      }
+      const direction = activeSort.order === SortDirection.DESCENDING ? -1 : 1;
+      return [...rows].sort((rowA, rowB) => {
+        const a = getSortValue(rowA, sortColumn.id);
+        const b = getSortValue(rowB, sortColumn.id);
+        const aMissing = a === undefined || a === null || a === '';
+        const bMissing = b === undefined || b === null || b === '';
+        if (aMissing || bMissing) {
+          // rows with no value stay at the bottom whichever way we sort
+          return aMissing === bMissing ? 0 : (aMissing ? 1 : -1);
+        }
+        return direction * compare(a, b);
+      });
+    }, [rows, columns, activeSort]);
   const getRowActions = (row: any): IAction[] => {
     return [
       {
@@ -398,15 +448,32 @@ export const MessagesTable: React.FunctionComponent<MessageProps> = props => {
             }}
           />
             {columns.map((column, id) => {
-              if (column.visible) {
-                return <Th key={id}>{column.name}</Th>
-              } else return ''
-            }
-            )}
+                if (!column.visible) return '';
+                if (!column.sortable) {
+                  return <Th key={id}>{column.name}</Th>
+                }
+                const nextDirection = activeSort?.id === column.id && activeSort.order === SortDirection.ASCENDING
+                  ? SortDirection.DESCENDING
+                  : SortDirection.ASCENDING;
+                return (
+                  <Th
+                    key={id}
+                    sort={{
+                      sortBy: {
+                        index: activeSortIndex,
+                        direction: activeSort?.order === SortDirection.DESCENDING ? 'desc' : 'asc'
+                      },
+                      onSort: () => updateActiveSort(column.id, nextDirection),
+                      columnIndex: id
+                    }}
+                  >{column.name}</Th>
+                );
+              }
+              )}
           </Tr>
         </Thead>
         <Tbody>
-          {rows.map((row, rowIndex) => (
+          {sortedRows.map((row, rowIndex) => (
             <Tr key={rowIndex}>
               <>
                 <Td
