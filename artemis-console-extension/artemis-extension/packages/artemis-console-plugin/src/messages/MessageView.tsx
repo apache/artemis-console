@@ -51,6 +51,14 @@ export type MessageProps = {
   queue?: Queue
   shownInModal?: boolean
   onClose?: () => void
+  navigation?: MessageNavigation
+}
+
+// position of the selected message in the browsed queue + a way to fetch other messages by their position
+export type MessageNavigation = {
+  index: number
+  totalCount: number
+  fetchMessageAt: (index: number) => Promise<{ message: Message | null, totalCount: number }>
 }
 
 export type Message = {
@@ -86,17 +94,54 @@ export const MessageView: React.FunctionComponent<MessageProps> = props => {
   const { search } = useLocation()
   const navigate = useNavigate()
 
-  useEffect(() => {
-    if (props.message) {
-      updateBodyText(props.message)
-    }
-  }, [props.message])
+  // message reached with Previous/Next - only valid while props.message is the one navigation started from
+  const [navigated, setNavigated] = useState<{ from: Message, message: Message, index: number, totalCount: number }>()
+  const nav = navigated && navigated.from === props.message ? navigated : undefined
+  const currentMessage = nav?.message ?? props.message
+  const currentIndex = nav?.index ?? props.navigation?.index ?? 0
+  const totalCount = nav?.totalCount ?? props.navigation?.totalCount ?? 0
 
-  if (!props.message) {
+  useEffect(() => {
+    if (currentMessage) {
+      updateBodyText(currentMessage)
+    }
+  }, [currentMessage])
+
+  if (!props.message || !currentMessage) {
     return <Navigate to={{ pathname: `${artemisPluginPath}/queues/messages`, search }} replace />
   }
 
-  const currentMessage = props.message
+  const showMessageAt = async (newIndex: number) => {
+    if (!props.navigation) {
+      return
+    }
+    const from = props.message!
+    let result = await props.navigation.fetchMessageAt(newIndex)
+    if (!result.message) {
+      // that message is gone (e.g. deleted) - try the new last valid index instead
+      const clamped = Math.min(newIndex, result.totalCount - 1)
+      if (clamped >= 0 && clamped !== currentIndex) {
+        newIndex = clamped
+        result = await props.navigation.fetchMessageAt(clamped)
+      }
+    }
+    if (result.message) {
+      setNavigated({ from, message: result.message, index: newIndex, totalCount: result.totalCount })
+    } else {
+      setNavigated({ from, message: currentMessage, index: currentIndex, totalCount: result.totalCount })
+    }
+  }
+
+  const navigationButtons = props.navigation && (
+    <>
+      <Button id='message-view-previous-button' variant='secondary' size='sm' isDisabled={currentIndex <= 0}
+              onClick={() => showMessageAt(currentIndex - 1)}>Previous</Button>{' '}
+      <Button id='message-view-next-button' variant='secondary' size='sm' isDisabled={currentIndex >= totalCount - 1}
+              onClick={() => showMessageAt(currentIndex + 1)}>Next</Button>
+    </>
+  )
+  const position = props.navigation ? ` (${currentIndex + 1}/${totalCount})` : ''
+
   // queue can't be undefined when there's a message available
   const queue = props.queue!
 
@@ -303,10 +348,11 @@ export const MessageView: React.FunctionComponent<MessageProps> = props => {
           <Flex>
             <FlexItem>
               <Title headingLevel='h2'>Viewing Message on {queue.name}</Title>
-              <Title headingLevel="h4">Message ID: {currentMessage.messageID}</Title>
+              <Title headingLevel="h4">Message ID: {currentMessage.messageID}{position}</Title>
             </FlexItem>
           </Flex>
           <Flex align={{ default: 'alignRight' }}>
+            {navigationButtons && <FlexItem>{navigationButtons}</FlexItem>}
             <FlexItem>
               <Button variant='link' onClick={() => {
                 navigate({ pathname: `${artemisPluginPath}/queues/messages`, search })
@@ -346,7 +392,8 @@ export const MessageView: React.FunctionComponent<MessageProps> = props => {
         <>
           <ModalHeader>
             <Title headingLevel='h2'>Viewing Message on {queue.name}</Title>
-            <Title headingLevel="h4">Message ID: {currentMessage.messageID}, displaying Body as: {messageTextMode}</Title>
+            <Title headingLevel="h4">Message ID: {currentMessage.messageID}{position}, displaying Body as: {messageTextMode}</Title>
+            {navigationButtons}
           </ModalHeader>
           <ModalBody>
             <Flex direction={{ default: 'column' }} spaceItems={{ default: 'spaceItemsMd' }}>

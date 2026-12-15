@@ -38,7 +38,7 @@ import { CreateQueue } from '../queues/CreateQueue'
 import { DeleteAddress } from '../addresses/DeleteAddress'
 import { MessagesTable } from '../messages/MessagesTable'
 import { SendMessage } from '../messages/SendMessage'
-import { type Message, MessageView } from '../messages/MessageView'
+import { type Message, type MessageNavigation, MessageView } from '../messages/MessageView'
 import { DeleteQueue } from '../queues/DeleteQueue'
 
 type NavItemDefinition = {
@@ -69,6 +69,7 @@ export const ArtemisJMXTabs: React.FunctionComponent = () => {
 
   const { selectedNode, brokerNode } = useContext(ArtemisContext)
   const [currentMessage, setCurrentMessage] = useState<Message>(initialMessage)
+  const [messageNavigation, setMessageNavigation] = useState<MessageNavigation>()
 
   const [showMessageDialog, setShowMessageDialog] = useState(false)
 
@@ -98,8 +99,9 @@ export const ArtemisJMXTabs: React.FunctionComponent = () => {
   prop = selectedNode.getProperty("queue")
   const queue: string | undefined = mbeanUnescape(prop === undefined ? '' : prop)
 
-  const selectMessage = (message: Message) => {
+  const selectMessage = (message: Message, navigation?: MessageNavigation) => {
     setCurrentMessage(message)
+    setMessageNavigation(navigation)
     setShowMessageDialog(true)
   }
 
@@ -138,7 +140,7 @@ export const ArtemisJMXTabs: React.FunctionComponent = () => {
               variant={ModalVariant.large}
               isOpen={showMessageDialog}
               onClose={() => setShowMessageDialog(false)}>
-            <MessageView queue={{ name: queue, address: address, routingType: routingType }} message={currentMessage} shownInModal
+            <MessageView queue={{ name: queue, address: address, routingType: routingType }} message={currentMessage} navigation={messageNavigation} shownInModal
                          onClose={() => setShowMessageDialog(false)} />
             <ModalBody>
             </ModalBody>

@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Toolbar,
   ToolbarContent,
@@ -58,11 +58,11 @@ import { closeWithEscape } from '../table/utils'
 import { createQueueObjectName } from '../util/jmx'
 import { QueueSelectInput } from './QueueSelect'
 import { SendMessage } from './SendMessage'
-import { Message } from './MessageView'
+import { Message, MessageNavigation } from './MessageView'
 
 export type MessageTableProps = {
   queue?: Queue
-  selectMessage?: (message: Message) => void
+  selectMessage?: (message: Message, navigation?: MessageNavigation) => void
   showTitle?: boolean
   showBackToQueues?: boolean
   noNavigate?: boolean
@@ -171,11 +171,48 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
   const navigate = useNavigate()
   const { search } = useLocation()
 
+  // latest browse state - messageView is captured in the columns, so it can't rely on its closure
+  const browseState = useRef({ rows: [] as TableRow[], page: 1, perPage: 10, filter: '', resultsSize: 0, queue: props.queue })
+
+  // position of the selected message + fetching of other messages of this queue (using the same filter and page size)
+  const createNavigation = useCallback((row: TableRow): MessageNavigation | undefined => {
+    const { rows, page, perPage, filter, resultsSize, queue } = browseState.current
+    const rowIndex = rows.findIndex(r => r.messageID === row.messageID)
+    if (!queue || rowIndex < 0) {
+      return undefined
+    }
+    const pageCache = new Map<number, Message[]>([[page, rows as Message[]]])
+    let totalCount = resultsSize
+    const fetchMessageAt = async (index: number): Promise<{ message: Message | null, totalCount: number }> => {
+      const targetPage = Math.floor(index / perPage) + 1
+      try {
+        let data = pageCache.get(targetPage)
+        if (!data) {
+          const brokerObjectName = await artemisService.getBrokerObjectName()
+          const queueMBean = createQueueObjectName(brokerObjectName, queue.address, queue.routingType, queue.name)
+          const response = await artemisService.getMessages(queueMBean, targetPage, perPage, filter)
+          data = (response.data ?? []) as unknown as Message[]
+          if (response.count !== totalCount) {
+            // count shifted (e.g. messages deleted elsewhere) - cached pages are no longer trustworthy
+            pageCache.clear()
+            totalCount = response.count
+          }
+          pageCache.set(targetPage, data)
+        }
+        return { message: data[index % perPage] ?? null, totalCount }
+      } catch (error) {
+        eventService.notify({ type: 'warning', message: jolokiaService.errorMessage(error) })
+        return { message: null, totalCount }
+      }
+    }
+    return { index: (page - 1) * perPage + rowIndex, totalCount, fetchMessageAt }
+  }, [])
+
   // a function that shows message details for one selected message
   const messageView = useCallback((row: TableRow) => {
     // TableRow is generic Record<string, any>, we can cast it to Message here
     if (props.selectMessage) {
-      props.selectMessage(row as Message)
+      props.selectMessage(row as Message, createNavigation(row))
       if (!props.noNavigate) {
         navigate({ pathname: `${artemisPluginPath}/queues/message/details`, search })
       }
@@ -279,6 +316,10 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
       apply = false
     }
   }, [props.queue, page, perPage, filter, selectedMessages, refreshCount])
+
+  useEffect(() => {
+    browseState.current = { rows, page, perPage, filter, resultsSize, queue: props.queue }
+  })
 
   if (!props.queue) {
     // React-component-style redirect to one level up - no need to handle the case where this message
@@ -591,6 +632,7 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
           <Thead>
             <Tr>
               <Th
+                aria-label="Select all"
                 select={{
                   onSelect: (_event, isSelecting) => selectAllMessages(isSelecting),
                   isSelected: areAllMessagesSelected

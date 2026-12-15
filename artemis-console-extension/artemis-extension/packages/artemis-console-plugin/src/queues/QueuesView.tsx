@@ -20,7 +20,7 @@ import { Route, Routes } from 'react-router'
 import { Queue } from '../artemis-service'
 import { QueuesTable } from './QueuesTable'
 import { MessagesTable } from '../messages/MessagesTable'
-import { Message, MessageView } from '../messages/MessageView'
+import { Message, MessageNavigation, MessageView } from '../messages/MessageView'
 import type { ArtemisTableFilterProps } from '../table/ArtemisTable'
 
 // Queues View is more sophisticated than other "Artemis Tabs", because it's not just a list of queues. This view
@@ -32,19 +32,21 @@ export const QueuesView: React.FunctionComponent<ArtemisTableFilterProps> = prop
   const [currentQueue, setCurrentQueue] = useState<Queue>()
   // ... and for the details of particular message
   const [currentMessage, setCurrentMessage] = useState<Message>()
+  const [messageNavigation, setMessageNavigation] = useState<MessageNavigation>()
 
   const selectQueue = useCallback((queue: Queue) => {
     setCurrentQueue(queue)
   }, [])
 
-  const selectMessage = useCallback((message: Message) => {
+  const selectMessage = useCallback((message: Message, navigation?: MessageNavigation) => {
     setCurrentMessage(message)
+    setMessageNavigation(navigation)
   }, [])
 
   return (
       <Routes>
         <Route key='messages' path='messages' element={<MessagesTable queue={currentQueue} selectMessage={selectMessage} showTitle showBackToQueues />} />
-        <Route key='message-details' path='message/details' element={<MessageView queue={currentQueue} message={currentMessage} />} />
+        <Route key='message-details' path='message/details' element={<MessageView queue={currentQueue} message={currentMessage} navigation={messageNavigation} />} />
         <Route key='queues' path='' element={<QueuesTable switchTab={props.switchTab} filters={props.filters} selectQueue={selectQueue} editGlobalFilter={props.editGlobalFilter} />} />
       </Routes>
   )
