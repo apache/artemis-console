@@ -269,6 +269,7 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
     { id: 'originalQueue', type: ColumnType.STRING, name: 'Original Queue', visible: false, sortable: true, filterable: false },
   ], [messageView])
 
+  const visibleColumns = allColumns.filter((column) => column.visible)
   const [filter, setFilter] = useState('')
   const [inputValue, setInputValue] = useState('')
   const [page, setPage] = useState(1)
@@ -684,7 +685,7 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
           }
           <ToolbarItem variant="separator" />
           <ToolbarItem>
-            <Button variant='link' onClick={handleColumnsModalToggle}>Manage Columns</Button>
+            <Button variant='link' onClick={handleColumnsModalToggle}>Manage Columns ({visibleColumns.length}/{allColumns.length})</Button>
           </ToolbarItem>
           {!props.onlyStatus && <ToolbarItem>
             <Button variant='link' onClick={openPreferencesModal}>Preferences</Button>
@@ -702,12 +703,8 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
                   isSelected: areAllMessagesSelected
                 }}
               />
-              {columns.map((column, id) => {
-                if (column.visible) {
+              {visibleColumns.map((column, id) => {
                   return <Th key={id}>{column.name}</Th>
-                } else {
-                  return null
-                }
               })}
               <Th aria-label='actions' />
             </Tr>
@@ -722,8 +719,7 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
                     isSelected: isMessageSelected(Number(artemisService.getKeyByValue(row, "messageID")))
                   }}
                 />}
-                {columns.map((column, id) => {
-                  if (column.visible) {
+                {visibleColumns.map((column, id) => {
                     const text = artemisService.getKeyByValue(row, column.id)
                     if (column.link) {
                       return <Td key={id}><Button variant='link' isInline
@@ -731,9 +727,6 @@ export const MessagesTable: React.FunctionComponent<MessageTableProps> = props =
                     } else {
                       return <Td key={id}>{text}</Td>
                     }
-                  } else {
-                    return null
-                  }
                 }
                 )}
                 <Td isActionCell>
